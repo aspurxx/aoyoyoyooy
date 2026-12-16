@@ -1,0 +1,77 @@
+diff --git a/Launcher/SnowLauncher/Runtime/src/Utils/syndicateBuild.js b/Launcher/SnowLauncher/Runtime/src/Utils/syndicateBuild.js
+index 9abaf01..69c66db 100644
+--- a/Launcher/SnowLauncher/Runtime/src/Utils/syndicateBuild.js
++++ b/Launcher/SnowLauncher/Runtime/src/Utils/syndicateBuild.js
+@@ -1,6 +1,9 @@
+ // Detect the client build from its own request, never from another player's session.
+ export function clientBuild(userAgent='') {
+  const ua=String(userAgent);
++ // Preserve the exact release. Recognition alone never enables a host.
++ const modern=/Release-((?:19|2[0-9]|3[01])\.\d{1,2}(?:\.\d+)?)(?:-|\s|$)/i.exec(ua);
++ if(modern)return modern[1];
+  if(/Release-2\.5(?:-|\s|$)/i.test(ua) || /(?:CL-?|-)(?:3889387)(?:\D|$)/i.test(ua))return '2.5';
+  if(/(?:Release-Cert-CL-|CL-?)3807424(?:\D|$)/i.test(ua) || /-3807424\+{3}Fortnite\+Release-Cert(?:\W|$)/i.test(ua))return '1.11';
+  if(/Release-1\.11(?:-|\s|$)/i.test(ua))return '1.11';
+diff --git a/Launcher/SnowLauncher/Runtime/src/Routes/matchmaking.js b/Launcher/SnowLauncher/Runtime/src/Routes/matchmaking.js
+index 5cece1d..8b64991 100644
+--- a/Launcher/SnowLauncher/Runtime/src/Routes/matchmaking.js
++++ b/Launcher/SnowLauncher/Runtime/src/Routes/matchmaking.js
+@@ -141,6 +141,11 @@ app.get(
+     // so it can put the game's own Arena points counter on screen (syndicateArenaSession.js).
+     if(!ticket.host && mode==='arenasolo')await writeArenaSession(req.user.accountId,build).catch(()=>{});
+     {const fill=teamFill.requestedFill(req.query,mode);ticket.fill=ticket.reused?(ticket.fill===true||fill):fill;delete ticket.reused;}
++    if (Number.parseInt(build,10) >= 19) {
++      const [bucketBuild,,region] = req.query.bucketId.split(":");
++      ticket.bucketBuild = /^[0-9]{1,20}$/.test(bucketBuild) ? bucketBuild : "0";
++      ticket.region = /^[A-Za-z]{2,8}$/.test(region) ? region.toUpperCase() : "EU";
++    }
+     playlists.write(playlists.ticketPath(ticket.id),ticket);
+     buildUniqueId[req.user.accountId] = req.query.bucketId.split(":")[0];
+     // Arena: remember which tournament event window the client queued for; Season X reads it from the session to show the points HUD.
+@@ -155,6 +160,24 @@ app.get(
+   }
+ );
+ 
++app.post(
++  "/fortnite/api/game/v2/matchmaking/account/:accountId/session/:sessionId",
++  verifyToken,
++  async (req, res, next) => {
++    try {
++      const {accountId, sessionId} = req.params;
++      if (accountId !== req.user.accountId) return res.status(403).end();
++      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(sessionId)) return res.status(400).end();
++      const ticket = playlists.readTicket(sessionId);
++      const build = clientBuild(req.headers["user-agent"]);
++      if (!ticket || ticket.id !== sessionId || ticket.accountId !== accountId ||
++          !build || ticket.build !== build || !await playlists.ticketReady(ticket.id))
++        return res.status(409).end();
++      return res.json({accountId, sessionId, key: uuidv4().replaceAll("-", "")});
++    } catch (error) { return next(error); }
++  }
++);
++
+ app.get(
+   "/fortnite/api/game/v2/matchmaking/account/:accountId/session/:sessionId",
+   (req, res) => {
+@@ -197,10 +220,10 @@ app.get(
+       maxPrivatePlayers: 0,
+       openPrivatePlayers: 0,
+       attributes: {
+-        REGION_s: "EU",
++        REGION_s: ticket.region || "EU",
+         GAMEMODE_s: "FORTATHENA",
+         ALLOWBROADCASTING_b: true,
+-        SUBREGION_s: "GB",
++        SUBREGION_s: ticket.region || "GB",
+         DCID_s: "FORTNITE-LIVEEUGCEC1C2E30UBRCORE0A-14840880",
+         tenant_s: "Fortnite",
+         MATCHMAKINGPOOL_s: "Any",
+@@ -223,7 +246,7 @@ app.get(
+       usesPresence: false,
+       allowJoinViaPresence: true,
+       allowJoinViaPresenceFriendsOnly: false,
+-      buildUniqueId: buildUniqueId[req.user.accountId] || "0",
++      buildUniqueId: ticket.bucketBuild || buildUniqueId[req.user.accountId] || "0",
+       lastUpdated: new Date().toISOString(),
+       started: false,
+     });
