@@ -1,0 +1,89 @@
+<UserControl x:Class="SyndicateLauncher.Controls.TabCarousel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Height="112" Focusable="True" FocusVisualStyle="{x:Null}" SnapsToDevicePixels="True">
+    <!-- The bottom tab selector: a blue bubble along the bottom edge. The open tab is the big label in the raised middle;
+         the previous and next tabs sit small on either side. The arrows (or a click on a side label) move one tab, and the
+         labels slide smoothly, unless Low End Launcher is on, when they jump (see TabCarousel.xaml.cs). -->
+    <UserControl.Resources>
+        <Style x:Key="BubbleArrow" TargetType="Button">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="Disc" Fill="#26FFFFFF" Stroke="#66BFE3FF" StrokeThickness="2" />
+                            <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource IconFont}" FontSize="20"
+                                       Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Disc" Property="Fill" Value="#55FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Disc" Property="Fill" Value="#88FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Default: a bold, plain < or > with no disc, kept inside the bubble. -->
+        <Style x:Key="BubbleArrowPlain" TargetType="Button">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <TextBlock x:Name="Glyph" Text="{TemplateBinding Content}" FontFamily="Segoe UI Black, Arial Black, Segoe UI"
+                                       FontSize="34" FontWeight="Black" Foreground="{TemplateBinding Foreground}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-6,0,0" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource PlayFillBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Glyph" Property="Opacity" Value="0.7" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid x:Name="Root">
+        <Path x:Name="Bubble" Stretch="Fill" VerticalAlignment="Stretch" StrokeThickness="2" Stroke="{DynamicResource LookFrameBrush}"
+              Data="M0,112 L0,52 C70,40 230,36 360,34 C410,32 420,3 470,1 L530,1 C580,3 590,32 640,34 C770,36 930,40 1000,52 L1000,112 Z">
+            <Path.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="{DynamicResource LookBubble1Color}" Offset="0" />
+                    <GradientStop Color="{DynamicResource LookBubble2Color}" Offset="0.5" />
+                    <GradientStop Color="{DynamicResource LookBubble3Color}" Offset="1" />
+                </LinearGradientBrush>
+            </Path.Fill>
+        </Path>
+
+        <Canvas x:Name="Strip" ClipToBounds="True" IsHitTestVisible="True" Background="Transparent" />
+
+        <!-- yellow marker under the open tab -->
+        <Border x:Name="Marker" Width="96" Height="5" CornerRadius="2" Background="{DynamicResource PlayFillBrush}"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14" IsHitTestVisible="False" />
+
+        <Button x:Name="PrevButton" Style="{StaticResource BubbleArrowPlain}" Content="&lt;"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="36,0,0,14"
+                Click="PrevButton_Click" ToolTip="Previous tab" AutomationProperties.Name="Previous tab" />
+        <Button x:Name="NextButton" Style="{StaticResource BubbleArrowPlain}" Content="&gt;"
+                HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,36,14"
+                Click="NextButton_Click" ToolTip="Next tab" AutomationProperties.Name="Next tab" />
+    </Grid>
+</UserControl>
