@@ -1,0 +1,288 @@
+<UserControl x:Class="SyndicateLauncher.Views.ProgressionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Home: a player hub (profile, V-Bucks, Play), Total Playtime, 7-Day Activity, career and Syndicate
+         Achievements. Every panel is translucent glass (Tint_8C...), so the lobby theme behind the launcher shows
+         through. DataContext is MainViewModel; the dashboard data is MainViewModel.Home (HomeViewModel). -->
+    <UserControl.Resources>
+        <Style x:Key="Glass" TargetType="Border">
+            <Setter Property="CornerRadius" Value="3,16,3,16" />
+            <Setter Property="Background" Value="{DynamicResource Tint_8C141414}" />
+            <Setter Property="BorderBrush" Value="#44FFFFFF" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="Padding" Value="16,14" />
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#9A9A9A" />
+        </Style>
+        <Style x:Key="Big" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource BurbankFont}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="FontSize" Value="40" />
+        </Style>
+
+        <!-- Season 1 style hexagon badge, coloured by rarity tier. -->
+        <DataTemplate x:Key="Badge">
+            <Grid x:Name="Root" Width="58" Height="64">
+                <Path x:Name="Glow" Stretch="Fill" Margin="-4" Opacity="0"
+                      Data="M28,1 L54,16 L54,46 L28,61 L2,46 L2,16 Z"
+                      Stroke="{Binding Tier, Converter={StaticResource TierBrush}, ConverterParameter=solid}" StrokeThickness="2" />
+                <Path Stretch="Fill" Data="M28,1 L54,16 L54,46 L28,61 L2,46 L2,16 Z"
+                      Fill="{Binding Tier, Converter={StaticResource TierBrush}}" />
+                <Path Stretch="Fill" Margin="5,5.5" Data="M28,1 L54,16 L54,46 L28,61 L2,46 L2,16 Z" Fill="#33000000"
+                      Stroke="#40FFFFFF" StrokeThickness="1" />
+                <Path Stretch="Fill" Margin="0,0,0,32" Data="M28,1 L54,16 L54,30 L2,30 L2,16 Z" IsHitTestVisible="False">
+                    <Path.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#59FFFFFF" Offset="0" />
+                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                        </LinearGradientBrush>
+                    </Path.Fill>
+                </Path>
+                <Path Width="25" Height="25" Stretch="Uniform" Fill="White"
+                      Data="{Binding Badge, Converter={StaticResource BadgeGlyph}}" />
+                <Border x:Name="Lock" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource Tint_F20D0D0D}"
+                        BorderBrush="#33FFFFFF" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                        Margin="0,0,-2,1" Visibility="Collapsed">
+                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="9" Foreground="#C8C8C8"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Locked}" Value="True">
+                    <Setter TargetName="Root" Property="Opacity" Value="0.42" />
+                    <Setter TargetName="Lock" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Claimable}" Value="True">
+                    <Setter TargetName="Glow" Property="Opacity" Value="0.9" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- One achievement card (Home strip and the Achievements page). -->
+        <DataTemplate x:Key="AchievementCard">
+            <Border x:Name="Card" Style="{StaticResource Glass}" Padding="12,12,14,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Badge}" VerticalAlignment="Top"
+                                    Focusable="False" />
+                    <Grid Grid.Column="1" Margin="12,0,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{Binding TierText}" FontSize="8" FontWeight="Bold"
+                                   Foreground="{Binding Tier, Converter={StaticResource TierBrush}, ConverterParameter=solid}" />
+                        <TextBlock Grid.Row="1" Text="{Binding Name}" FontFamily="{StaticResource BurbankFont}" FontSize="19"
+                                   Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
+                        <TextBlock Grid.Row="2" Text="{Binding Description}" FontSize="10" Foreground="#A8A8A8"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="28" />
+                        <Grid Grid.Row="3" Height="4" Margin="0,8,0,0">
+                            <Border CornerRadius="2" Background="#1FFFFFFF" />
+                            <Border CornerRadius="2" RenderTransformOrigin="0,0.5"
+                                    Background="{Binding Tier, Converter={StaticResource TierBrush}, ConverterParameter=solid}">
+                                <Border.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding Fraction}" />
+                                </Border.RenderTransform>
+                            </Border>
+                        </Grid>
+                        <Grid Grid.Row="4" Margin="0,7,0,0" Height="24">
+                            <TextBlock Text="{Binding ProgressText}" FontSize="9.5" FontWeight="SemiBold" Foreground="#C4C4C4"
+                                       VerticalAlignment="Center" />
+                            <StackPanel x:Name="Reward" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Image Source="/SyndicateLauncher;component/Assets/vbucks.png" Width="14" Height="14"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                <TextBlock Text="{Binding RewardText}" FontSize="11" FontWeight="Bold" Foreground="#F2F2F2"
+                                           Margin="5,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button x:Name="Claim" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right"
+                                    MinHeight="24" Padding="10,2" FontSize="10" Visibility="Collapsed"
+                                    Command="{Binding DataContext.Home.ClaimCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="Claim reward">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="CLAIM" VerticalAlignment="Center" />
+                                    <Image Source="/SyndicateLauncher;component/Assets/vbucks.png" Width="13" Height="13"
+                                           Margin="7,0,4,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <TextBlock Text="{Binding RewardText}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Claimable}" Value="True">
+                    <Setter TargetName="Claim" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Reward" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Card" Property="BorderBrush" Value="{Binding Tier, Converter={StaticResource TierBrush}, ConverterParameter=solid}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Claimed}" Value="True">
+                    <Setter TargetName="Reward" Property="Opacity" Value="0.45" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="4,0,0,0">
+            <TextBlock Text="PROGRESSION" FontFamily="{StaticResource DisplayFont}" FontSize="44" FontWeight="Bold"
+                       FontStyle="Italic" Foreground="{DynamicResource TextBrush}" />
+            <Border Width="120" Height="4" HorizontalAlignment="Left" Margin="0,2,0,0" Background="{DynamicResource PlayFillBrush}" />
+        </StackPanel>
+
+        <!-- ======================= STATS ======================= -->
+        <Grid x:Name="ProgressionStats" Grid.Row="1" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="0.95*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1.75*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Total Playtime -->
+            <Border Style="{StaticResource Glass}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE916;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="TOTAL PLAYTIME" Style="{StaticResource Label}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Home.TotalPlaytime}" Style="{StaticResource Big}" FontSize="52"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="10" Foreground="#A0A0A0" Margin="1,-2,0,0">
+                            <Run Text="{Binding Home.TotalGames, Mode=OneWay}" /><Run Text=" sessions in Project Snow" />
+                        </TextBlock>
+                    </StackPanel>
+                    <Border Grid.Row="2" CornerRadius="7" Background="#0FFFFFFF" Padding="10,7">
+                        <Grid>
+                            <TextBlock Text="THIS WEEK" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Home.WeekPlaytime}" HorizontalAlignment="Right" FontSize="12"
+                                       FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 7-Day Activity -->
+            <Border Grid.Column="2" Style="{StaticResource Glass}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Grid.ColumnSpan="3">
+                        <TextBlock Text="&#xE9D2;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="7-DAY ACTIVITY" Style="{StaticResource Label}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Width="118">
+                        <Border CornerRadius="8" Background="#0FFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1" Padding="12,9">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Home.WeekGames}" Style="{StaticResource Big}" FontSize="34" />
+                                <TextBlock Text="Games Played" FontSize="10" Foreground="#A0A0A0" Margin="0,-3,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="8" Background="#0FFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="1"
+                                Padding="12,9" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Home.WeekPlaytime}" Style="{StaticResource Big}" FontSize="34" />
+                                <TextBlock Text="Total Time" FontSize="10" Foreground="#A0A0A0" Margin="0,-3,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                    <ItemsControl Grid.Row="1" Grid.Column="2" ItemsSource="{Binding Home.Activity}" Margin="0,10,0,0"
+                                  Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="5,0" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Border CornerRadius="5" Background="#0DFFFFFF" />
+                                    <Border x:Name="Bar" CornerRadius="5" RenderTransformOrigin="0.5,1" Opacity="0.85">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="{DynamicResource ThemeAccentColor}" Offset="0" />
+                                                <GradientStop Color="{DynamicResource ThemeAccent2Color}" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleY="{Binding Height}" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                    <TextBlock x:Name="Day" Grid.Row="1" Text="{Binding Label}" FontSize="9" FontWeight="Bold"
+                                               Foreground="#7E7E7E" HorizontalAlignment="Center" Margin="0,7,0,0" />
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                        <Setter TargetName="Bar" Property="Opacity" Value="1" />
+                                        <Setter TargetName="Day" Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Grid>
+            </Border>
+
+            <!-- Career + achievement progress -->
+            <Border Grid.Column="4" Style="{StaticResource Glass}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="CAREER" Style="{StaticResource Label}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <UniformGrid Grid.Row="1" Columns="3" VerticalAlignment="Center">
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Home.Wins}" Style="{StaticResource Big}" FontSize="32" HorizontalAlignment="Center" />
+                            <TextBlock Text="WINS" Style="{StaticResource Label}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Home.Kills}" Style="{StaticResource Big}" FontSize="32" HorizontalAlignment="Center" />
+                            <TextBlock Text="ELIMS" Style="{StaticResource Label}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Home.Matches}" Style="{StaticResource Big}" FontSize="32" HorizontalAlignment="Center" />
+                            <TextBlock Text="MATCHES" Style="{StaticResource Label}" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </UniformGrid>
+                </Grid>
+            </Border>
+        </Grid>
+
+    </Grid>
+</UserControl>
